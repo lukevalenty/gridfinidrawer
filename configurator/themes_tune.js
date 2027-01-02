@@ -202,7 +202,7 @@ function colorPage() {
   } }; out.push(me);
   const tone = make('div', 'tn-tones'); for (const [n, f, c] of TONES) { const b = button('tn-chip', '', () => pick(toward(cur, f)), make('i'), n); b.firstChild.style.background = c; tone.append(b); } if (owned().length > 1) tone.append(button('tn-chip', '', () => pick(toward(cur, (...x) => x, owned())), 'Only filaments I have')); out.push(plain(make('div', 'tn-c tn-wide', make('div', 'tn-h', make('b', '', 'All of them a step'), make('small', '', 'what is locked stays')), tone)));
   if (!Theming.chooses(cur.id)) {
-    const most = codesOf(cur).length, one = r => { const c = (Theming.lib.parts(r, Draw.geoOf(r)) || { face: [palOf(r)[0]] }).face[0]; return { ...r, pal: palOf(r).map(() => c), relief: r.relief || 2 }; }, few = k => r => k === 1 ? one(r) : { ...r, pal: Theming.lib.fewer(r, k) }, l = Array.from({ length: Math.min(6, most) }, (_, i) => i + 1).filter(k => k > 1 || a.relief);
+    const most = codesOf(cur).length, few = k => r => k === 1 ? Theming.inOne(r, Draw.geoOf(r)) : { ...r, pal: Theming.lib.fewer(r, k) }, l = Array.from({ length: Math.min(6, most) }, (_, i) => i + 1).filter(k => k > 1 || a.relief);
     if (most > 1) out.push(pics({ name: 'How many', of: 'fewer print faster' }, l.map(k => [few(k), String(k)]), (r, i) => codesOf(r).length === l[i], { crop: P.crop })); }
   if (a.pals.length > 1 && !(P.palette && P.palette(cur))) out.push(pics({ id: 'pal', name: 'Sets', of: 'that go well together' }, a.pals.map((p, i) => [r => ({ ...r, pal: i }), p.n]), (r, i) => !Array.isArray(r.pal) && (r.pal || 0) % a.pals.length === i, { crop: P.crop, wide: true })); return out;
 }
@@ -281,7 +281,9 @@ function cheaper(r) { const a = about(r), w = Theming.want(r), n = codesOf(r).le
 // (in pieces, and only while nothing is touched: a finger on a control ends it, and letting go begins it anew)
 function quiet() { clearTimeout(calc); if (on) calc = setTimeout(reckon, 350); }
 async function reckon() {
-  const me = ++sum, ref = cur, go = () => me === sum && on && !moving && cur === ref, P = G.state.paint; if (!go() || !await costly(P, go)) return; const c = Artwork.costOf(P, G.value, G.state.bed, true);
+  const me = ++sum, ref = cur, go = () => me === sum && on && !moving && cur === ref, P = G.state.paint; if (!go() || !await costly(P, go)) return; const c = Artwork.costOf(P, G.value, G.state.bed, true), holds = Artwork.spools();
+  // (more filaments at once than the printer holds: that is what counts, and the way with one filament stands where the cheaper ones do)
+  if (c.needs > holds) { const s = Theming.single(ref, Draw.geoOf(ref)); cost.replaceChildren(make('b', '', `Needs ${c.needs} filaments`), make('small', '', `your printer holds ${holds}`)); cost.style.setProperty('--part', 1); hint.hidden = !s || s === ref; if (!hint.hidden) { hint.replaceChildren(icon('leaf'), make('span', '', U().singleWord([Project.now.active]))); hint.onclick = () => { hint.hidden = true; pick(s); }; } return; }
   cost.replaceChildren(make('b', '', c.min >= 3 ? '+' + mins(c.min) : 'No extra time'), make('small', '', c.min >= 3 ? `${Artwork.gramsOf(c.grams)}${c.changes ? `, ${c.changes} ${small() ? '' : 'color '}changes` : ''}` : 'every part is one color')); cost.style.setProperty('--part', clamp(c.min / 360, 0.02, 1)); hint.hidden = true; if (c.min < 40) return; let best = null;
   for (const x of cheaper(ref).filter(x => (told.get(x[0]) || 0) < 3)) { const r = U().within(x[2]); if (!await costly(U().paintOf(r), go)) return; const save = c.min - U().costOf(r).min; if (save > 22 && (save > c.min * 0.25 || save > 45) && (!best || save > best[3])) best = [...x, save]; }
   if (!best || !go()) return; told.set(best[0], (told.get(best[0]) || 0) + 1); hint.replaceChildren(icon('leaf'), make('span', '', `${best[1]}: ${mins(best[3])} less`)); hint.hidden = false; hint.onclick = () => { told.delete(best[0]); hint.hidden = true; pick(best[2]); };

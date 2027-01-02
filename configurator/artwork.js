@@ -163,7 +163,8 @@ const reach = g => { let n = 0, a = 0; const all = g.area.reduce((x, y) => x + y
 const rows = g => reach(g);
 // only: a pattern for the keys of the surfaces that count (skins.js)
 function costOf(P, get = G.value, bed = G.state.bed, fast, only) {
-  const B = Fit.BEDS[bed], out = { min: 0, grams: 0, changes: 0, plates: 0, hand: false }; if (!B || !window.TimeModel) return out; const parts = new Map(), groups = new Map();
+  const B = Fit.BEDS[bed], out = { min: 0, grams: 0, changes: 0, plates: 0, hand: false, needs: 1 };      // (needs: the most filaments one part takes at once)
+  if (!B || !window.TimeModel) return out; const parts = new Map(), groups = new Map();
   for (const f of Skins.faces(get)) {
     if (only && !only.test(f.key)) continue; const s = Skins.skin(P, f.key, get, bed, fast ? { rough: true } : seenFlat(f)); if (!s) continue; const all = Art.layersOf(f.part === 'drawer_face' || f.part === 'drawer_face_pull' ? 8.9 : f.high || 11), up = Art.POSE[f.part].side > 0, h = s.area.reduce((a, v, i) => a + (s.how === 'relief' ? v * i * Art.STEP : 0), 0); /* (only the skin of what stands out is solid: 20 % of it, sliced) */ out.grams += 0.2 * h * 1.24 / 1000; if (s.how === 'relief') out.min += 0.8 * (s.n - 1); else { const deep = Math.max(...s.depth), q = (s.field && s.bands ? 0 : fast ? COARSE : 1) * s.long * EDGE * (up ? 1 : ON_BED); let spots = 0; for (let i = 1; i < s.n; i++) spots += s.shape.loops(l => l === i).length; out.min += deep * (q * (s.field ? 1.5 : 1) + spots * SPOT); }
     // (how high each color reaches; mixed: the part of the land's layers that have more than one color in them; a few letters count little)
@@ -175,6 +176,7 @@ function costOf(P, get = G.value, bed = G.state.bed, fast, only) {
     const B1 = s.field && s.bands, ofBand = B1 && new Set(B1.map(b => b[1])), bandAt = z => (B1.find(([t]) => z <= t + 1e-6) || B1[B1.length - 1])[1];
     for (let i = 1; i < s.n; i++) { if (!(s.area[i] > 0) && s.how !== 'relief') continue; e.subs.push(s.codes[i]); if (B1 && ofBand.has(i)) { e.layers.push([...Array.from({ length: rows(s.field) }, (_, k) => k).filter(k => bandAt((k + 0.5) * s.field.step) === i).map(k => high + k)]); continue; } e.layers.push(s.how === 'relief' ? [all + 2 * i - 2, all + 2 * i - 1] : Array.from({ length: (s.wrap ? Math.round(s.wrap / Art.H) : s.depth[i]) + (s.field ? tall(i) + s.field.down : 0) }, (_, k) => up ? high - 1 - k + (s.field ? tall(i) : 0) : k)); }
   }
+  for (const e of parts.values()) out.needs = Math.max(out.needs, new Set([e.own, ...e.subs]).size);
   const ground = new Set([...parts].filter(([id]) => /^drawer_face /.test(id)).map(([, e]) => e.own)); for (const [id, e] of parts) { if (!e.subs.length) continue; const t = Math.max(e.all, ...e.layers.flat().map(v => v + 1)), part = id.split(' ')[0], k = /^cabinet/.test(part) ? part : part === 'drawer_face' ? 'f' : part === 'handles' ? ground.has(e.own) ? 'f' : 'h' : 's';      // (a handle on the front's ground prints on the same plate and shares its changes)
     if (!groups.has(k)) groups.set(k, []); groups.get(k).push({ w: e.f.w, h: e.f.h, c: { min: 0, own: e.all, grams: [0, ...e.subs.map(() => 0)], lt: new Float64Array(t), layers: e.layers, least: 0, slow: 1, edge: 1, soft: e.subs.map(() => false) }, q: 1, body: e.own, subs: e.subs }); }
   // (fronts go on plates together, and so do sides and handles: as many as there is room for)

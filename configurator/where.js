@@ -4,6 +4,7 @@
 //   Where.text({ cab, drawer })     '2-3'. drawer: 1 = the top one, 0: a part of the cabinet itself. null: '' (a cabinet with one drawer, all alone, needs no numbers)
 //   Where.long(place)               'cabinet 2, drawer 3'
 //   Where.bare(name)                'DRAWER LEFT 4x5 (drawer 1, 3)' -> 'DRAWER LEFT 4x5': what stands on the part itself
+//   Where.gather([{ name, qty }])   the same with every drawer in one: ['DRAWER LEFT 4x5 + picture (drawers 1, 2 and 3)']. Nothing is left out
 //   Where.spot(mesh, notes, place)  where the number goes on the part, or null. notes: what the model said about it (model/lib/where.scad)
 //   Where.scad(spot, mesh, deep, what)  the few lines of OpenSCAD that cut it in ('cut') or are the number alone ('words')
 //   Where.mark(L, plan, to, run)    puts the number on every part of a print file. The shapes of the parts are worked out once, whatever number of places they are for; the numbers are added at the very end
@@ -13,6 +14,11 @@
 const node = typeof module !== 'undefined' && module.exports;
 const text = p => p && p.cab ? `${p.cab}${p.drawer ? `-${p.drawer}` : ''}` : '', long = p => [p && p.cab ? `cabinet ${p.cab}` : '', p && p.drawer ? `drawer ${p.drawer}` : ''].filter(Boolean).join(', '), named = (p, name) => [text(p), name].filter(Boolean).join(' ');
 const bare = name => String(name).replace(/ \+ (TPU feet|lock marks|text|handle in its own color|picture).*$/, '').replace(/ \((one per drawer|100 % infill)\)$/, '').replace(/ \((?:for DRAWER BODY, |handle (?:left|middle|right)[;,]? ?|(?:no|with) sliders[;,]? ?|squares[;,]? ?|flat[;,]? ?|compartments[;,]? ?)*(?:drawer [\d, ]+)?\)$/, '').trim();
+const DRAWER = /([;,]? ?)\bdrawer (\d+(?:, \d+)*)(?=\))/;
+function gather(l) {
+  const by = new Map(); for (const e of l) { const m = DRAWER.exec(e.name), k = m ? e.name.replace(DRAWER, '').replace(/ ?\(\)/, '') : e.name, g = by.get(k) || by.set(k, { qty: 0, of: new Set() }).get(k); g.qty += e.qty; if (m) for (const d of m[2].split(', ')) g.of.add(+d); }
+  return [...by].map(([k, g]) => { const d = [...g.of].sort((a, b) => a - b), n = d.length; const say = `drawer${n > 1 ? 's' : ''} ${n > 1 ? `${d.slice(0, -1).join(', ')} and ${d[n - 1]}` : d[0]}`; return `${!n ? k : /\)$/.test(k) ? k.replace(/\)$/, `, ${say})`) : `${k} (${say})`}${g.qty > (n || 1) ? ` ×${g.qty}` : ''}`; });
+}
 // parts that have their number on them. The others are too small, too thin or in sight: the map says what they are, and the plate they lie on is named after its place
 const WORDED = /^(slider_(left|right)|drawer_(floor|side_left|side_right|back|face|body)|cabinet_(side_left|side_right|top|bottom|back)|cover_(floor|side_left|side_right|front)|lock_(bar|cover|portal))$/, worded = part => WORDED.test(part);
 
@@ -117,6 +123,6 @@ const steps = (job, S) => { const o = job.use.map(() => []), used = new Map(); j
 // plates that have their own order of rows: [rows, ...]; what one plate takes, the next one does not get
 const plates = (job, ids, R) => { const o = job.use.map(() => []), left = new Map(); job.plates.forEach((p, i) => p.items.forEach(it => { const has = r => left.has(r) ? left.get(r) : r.left, r = R[i].find(r => r.id === ids[it.ref] && has(r) > 0); if (r) left.set(r, has(r) - 1); o[it.ref].push(r ? A(r.cab, r.drawer) : null); })); return o; };
 
-const api = { text, long, named, bare, worded, note, spot, leftOf, deepOf, scad, stl, mark, width, toOf, deal, rows, steps, plates, at: null };
+const api = { text, long, named, bare, gather, worded, note, spot, leftOf, deepOf, scad, stl, mark, width, toOf, deal, rows, steps, plates, at: null };
 if (node) module.exports = api; else root.Where = api;
 })(typeof self !== 'undefined' ? self : this);

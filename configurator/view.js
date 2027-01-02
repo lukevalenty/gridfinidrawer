@@ -431,8 +431,8 @@ function mount(el, opts) {
   // parts that cannot be printed with these spools
   function left() {
     if (!res.unplaced.length) return '';
-    const by = new Map(); for (const u of res.unplaced) { const k = (u.why || '') + '|' + (u.fix ? u.fix.text : ''); (by.get(k) || by.set(k, []).get(k)).push(u); }
-    return `<section data-key="left" class="notice calm pv-left"><b>These parts are not in the plan</b>${[...by.values()].map(us => `<div>${M ? us.map(u => `<p>${esc(partsText([u]) + '.' + unplacedFor(u, input))}</p>`).join('') : `<p>${esc(partsText(us))}</p>`}<p class="note">${esc(reason(us[0].why))}</p>${us[0].fix ? `<button type="button" data-do="fix" data-i="${res.unplaced.indexOf(us[0])}">${esc(us[0].fix.text)}</button>` : ''}</div>`).join('')}</section>`;
+    const by = new Map(); for (const u of res.unplaced) { const k = (u.why || '') + '|' + (u.way || '') + (u.fix ? u.fix.text : ''); (by.get(k) || by.set(k, []).get(k)).push(u); }
+    return `<section data-key="left" class="notice calm pv-left"><b>These parts are not in the plan</b>${[...by.values()].map(us => `<div>${M ? us.map(u => `<p>${esc(partsText([u]) + '.' + unplacedFor(u, input))}</p>`).join('') : `<p>${esc((node ? require('./where.js') : root.Where).gather(us).join(', '))}</p>`}<p class="note">${esc(reason(us[0].why))}</p>${us[0].way && opts.wayOut && opts.wayOut(us[0].way) ? `<button type="button" data-do="way" data-k="${esc(us[0].way)}">${esc(opts.wayOut(us[0].way)[0])}</button>` : ''}${us[0].fix ? `<button type="button" data-do="fix" data-i="${res.unplaced.indexOf(us[0])}">${esc(us[0].fix.text)}</button>` : ''}</div>`).join('')}</section>`;
   }
   function look() {
     const l = input.look || {}, b = base.look || {}, t = [];
@@ -580,7 +580,7 @@ function mount(el, opts) {
 
   // ---- what buttons do
   const act = {
-    aim(b) { aimAt(b.dataset.g); }, steps() { opts.onSteps(); }, enough() { if (now) now.take(); }, longer(b) { all['s' + b.dataset.p] = !all['s' + b.dataset.p]; draw(); },
+    aim(b) { aimAt(b.dataset.g); }, steps() { opts.onSteps(); }, way(b) { const w = opts.wayOut(b.dataset.k); if (w) w[1](); }, enough() { if (now) now.take(); }, longer(b) { all['s' + b.dataset.p] = !all['s' + b.dataset.p]; draw(); },
     tick(b) { ticked([b.dataset.k], b.checked); }, ticks(b) { const p = P(b.dataset.p), f = M.files(p, input)[+b.dataset.i]; ticked(p.plates.slice(f.from, f.to).map(x => x.key), b.checked); },
     rest() { change(input); }, forget() { if (!sure) { sure = true; draw(); setTimeout(() => { sure = false; if (res) draw(); }, 5000); return; } sure = false; input = M.forget(input); past = []; before = null; if (opts.onInput) opts.onInput(input); replan(null); },
     part(b) {

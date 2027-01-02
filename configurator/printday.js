@@ -53,9 +53,9 @@ function make(o) {
   const late = answer && answer.final && answer.r && answer.r.plates.some(x => x.state !== 'started' && x.start < o.now - P.SINCE - 15); if (key !== asked || late) { asked = key; question = { ...q, now: t }; const from = inOrder(answer && answer.r ? answer.r : read()[id], q.keep); if (from && from.seeded) { from.sign = DayPlan.search({ ...q, now: t }, { from }).X.sign; from.settled = true; } ask({ ...q, now: t }, from && from.plates.length ? from : undefined); if (answer) answer = { ...answer, final: false }; }
   return answer && answer.r ? tell(answer.r, o, answer.final) : answer && answer.error ? { plates: [], trips: [], ready: [], end: o.now, trouble: ['The plan could not be made.'], missing: [], count: 0, final: true } : null;
 }
-// parts that no printer can print as things are, those with one reason together, and what helps at once. fix: { kind: 'off' | 'nozzle' | 'spool' | 'never' | 'plate', id: printer, code } or null
+// parts that no printer can print as things are, those with one reason together, and what helps at once. fix: { kind: 'off' | 'nozzle' | 'spool' | 'never' | 'plate', id: printer, code }, a look that needs fewer filaments ({ kind: 'theme' | 'label' ..: planner.js, WAYS }) or null
 function missing(r) {
-  const by = new Map(); for (const u of r.unplaced) { const f = helps(u.fix && u.fix.change || {}), k = u.why + J1(f); (by.get(k) || by.set(k, { why: u.why, fix: f, parts: [] }).get(k)); const l = by.get(k).parts, same = l.find(e => e.name === u.name); if (same) same.qty += u.qty; else l.push({ name: u.name, qty: u.qty }); } return [...by.values()];
+  const by = new Map(); for (const u of r.unplaced) { const f = helps(u.fix && u.fix.change || {}) || (u.way ? { kind: u.way } : null), k = u.why + J1(f); (by.get(k) || by.set(k, { why: u.why, fix: f, parts: [] }).get(k)); const l = by.get(k).parts, same = l.find(e => e.name === u.name); if (same) same.qty += u.qty; else l.push({ name: u.name, qty: u.qty }); } return [...by.values()];
 }
 function helps(c) {
   const Q = question, nozzle = id => (K.unitOf(id).nozzle || K.NOZZLE) !== K.NOZZLE;

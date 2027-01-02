@@ -141,11 +141,14 @@ function head() {
 // parts that are not in the plan: why, and beside it the one thing that helps
 const FIX = { off: [f => `Use ${f.p} for this project`, f => { K.setOff(f.id, false); }], nozzle: [f => `${f.p} has a 0.4 mm nozzle in it`, f => { K.setUnit(f.id, { nozzle: K.NOZZLE }); }], spool: [f => `I have a spool of ${f.c}`, f => { K.setSpools(f.code, 1); }],
   never: [f => `Allow ${f.c} in ${f.p} again`, f => { K.setUnit(f.id, { never: (K.unitOf(f.id).never || []).filter(x => x !== f.code) }); }], plate: [f => `Put the Textured PEI plate in ${f.p}`, f => { K.setUnit(f.id, { plate: '' }); }] };
+// (a part that asks for more filaments at once than the printer holds: a look that needs fewer, printplan.js)
+const LOOK1 = /^(theme|label|bins|names|lever|lock)$/;
 function missing(sig) {
-  const d = make('div', 'notice calm rm-missing'); d.dataset.t = sig; d.append(make('b', '', 'These parts are not in the plan'));
-  for (const m of day.missing) { const f = m.fix && { ...m.fix, p: m.fix.id ? (K.printers().find(p => p.id === m.fix.id) || {}).name : '', c: m.fix.code ? fil(m.fix.code).label : '' }, w = make('div', 'rm-miss'), t = make('div'), [say1, act] = f ? FIX[f.kind] : [() => 'Printers and spools', null];
+  const d = make('div', 'notice calm rm-missing'); d.dataset.t = sig; d.append(make('b', '', 'These parts are not in the plan')); let asks = false, ways = false;
+  for (const m of day.missing) { const f = m.fix && { ...m.fix, p: m.fix.id ? (K.printers().find(p => p.id === m.fix.id) || {}).name : '', c: m.fix.code ? fil(m.fix.code).label : '' }, w = make('div', 'rm-miss'), t = make('div'), way = f && LOOK1.test(f.kind) ? K.wayOut(f.kind) : null, [say1, act] = way ? [() => way[0], way[1]] : f && FIX[f.kind] || [() => 'Printers and spools', null];
     const why = !f ? m.why : f.kind === 'nozzle' ? 'need a 0.4 mm nozzle' : f.kind === 'plate' ? `need ${f.c}, which cannot print on the plate in ${f.p}` : m.why, many1 = m.parts.reduce((a, e) => a + e.qty, 0) > 1, text = many1 ? why.replace(/^needs /, 'need ').replace(/^is /, 'are ').replace(/^has /, 'have ') : why.replace(/^need /, 'needs ');
-    t.append(make('p', '', list(m.parts.slice(0, 6).map(e => `${e.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`).concat(m.parts.length > 6 ? [`${m.parts.length - 6} more`] : []))), make('small', '', /^(need|is |are |has |have )/.test(text) ? `${many1 ? 'They' : 'It'} ${text}.` : `${upper(text)}.`)); w.append(t, button('', say1(f), () => { if (!act) { askPrinters(); return; } ask('', () => act(f)); })); d.append(w); }
+    t.append(make('p', '', list(Where.gather(m.parts))), make('small', '', /^(need|is |are |has |have )/.test(text) ? `${many1 ? 'They' : 'It'} ${text}.` : `${upper(text)}.`)); w.append(t, button('', say1(f), () => { if (!act) { askPrinters(); return; } if (way) { act(); return; } ask('', () => act(f)); })); if (way) ways = true; else if (!act) asks = true; d.append(w); }
+  if (ways && !asks) d.append(button('linkish', 'Printers and spools', () => askPrinters()));
   return d;
 }
 function notes() { const h = StepPlan.kit.notes(), n = $('rm-notes'); if (n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } const had = n.querySelector('.rm-trouble'); if (had) had.remove(); if (day.trouble.length) { const d = make('div', 'notice rm-trouble'); d.append(...day.trouble.slice(0, 6).map(t => make('p', '', t))); n.append(d); }

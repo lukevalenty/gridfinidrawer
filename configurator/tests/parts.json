@@ -25,7 +25,7 @@
     "page-17": ["palette_wide", "art_wide", "art_phone", "themes_wide", "late_theme", "themes_phone", "project_steps", "repair", "themes_follow"],
     "page-18": ["nav_wide", "nav_phone", "spools_page"],
     "page-19": ["reach_wide", "reach_phone", "live_saved", "live_saved_phone"],
-    "page-20": ["ways_out", "ways_out_pdf"],
+    "page-20": ["ways_out", "ways_out_pdf", "one_filament"],
     "page-21": ["tune_wide", "tune_phone", "theme_fault", "theme_net"],
     "page-22": ["own_work_mine", "own_work_remove", "own_work_printer", "own_work_room"]
   },

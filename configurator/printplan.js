@@ -87,10 +87,18 @@ const covers = (part, v, ks) => { if (!/^(labels|handles)/.test(part)) return un
 let room = false;                      // the print view (printroom.js) is on: it plans from the steps, whatever the list below it was set to
 const bySteps = () => room || mine().goal === 'steps' && !!(J || !G.value('only_bins'));      // one drawer at a time (stepplan.js)
 const mine = () => J ? J.mem : me;      // goal and what was set by hand: of the arrangement, or of the single plan
-const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: unitName(r, k), bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: 4, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
+// (changed by hand: as many as the part with the most of them needs. hands: compose)
+let hands = 4;
+const printers = () => me.rows.flatMap(r => Array.from({ length: r.n }, (_, k) => { const id = `p${r.id}-${k + 1}`; return { id, name: unitName(r, k), bed: r.bed, ...(r.places < 2 && Printers.get(r.bed) ? { places: hands, hand: true } : { places: r.places }), off: !!(mine().work.off || []).includes(id) }; }));
+// The ways out where a part takes more filaments at once than a printer holds (planner.js, WAYS): a look that needs fewer, in all cabinets, as one step of Undo. -> [what the button says, what it does] or null
+const LOOKS = { label: ['Engrave the words on the labels', { label_style: 'engraved' }, 'The words on the labels are engraved now.'], bins: ['Engrave the words on the bins', { bin_label_style: 'engraved' }, 'The words on the bins are engraved now.'], names: ['Engrave the part names', { joint_marks: 'engraved' }, 'The part names are engraved now.'], lever: ['Levers in one color', { lever_marks: 'none' }, 'The levers are one color now.'], lock: ['Engrave the lock symbols', { lock_marks: 'engraved' }, 'The lock symbols are engraved now.'] };
+function wayOut(k) {
+  if (k === 'theme') { const l = Project.cabs(); if (!window.ThemesUI || !Theming.lib || !Project.now.items.some(i => (((i.id === Project.now.active ? G.state : i.state) || {}).paint || {}).theme)) return null; return ThemesUI.single(l, true) ? [`Theme: ${ThemesUI.singleWord(l).toLowerCase()}`, () => ThemesUI.single(l)] : ['Choose another theme', () => { UI.show('Item'); ThemesUI.open(); }]; }
+  const w = LOOKS[k]; return w ? [w[0], () => Project.change(q => { for (const i of q.items) i.state = { ...i.state, params: { ...i.state.params, ...w[1] } }; }, w[2])] : null;
+}
 // everything the planner gets. setup: what belongs to this page only; it travels along so that Undo in the plan can bring it back
 function compose(parts, plain) {
-  const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = mine().work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
+  hands = Math.max(4, ...parts.map(p => new Set([p.body, ...p.subs.map(s => s.fil)]).size)); const P = printers(), codes = new Set(parts.flatMap(p => [p.body, ...p.subs.map(s => s.fil)])), w = mine().work, has = f => P.some(p => p.id === f.printer) && (codes.has(f.code) || (w.added || {})[f.code]);
   if (P.every(p => p.off)) P.forEach(p => { p.off = false; });
   return { parts, cabinets: me.cabinets, printers: P, spools: { ...me.spools }, added: Object.fromEntries(Object.entries(w.added || {}).filter(([c]) => codes.has(c))), fixed: (w.fixed || []).filter(has), without: (w.without || []).filter(has),
     awake: me.awake, start, ...(mine().goal ? { goal: mine().goal } : {}), look: looks(w.look || {}, parts, codes, P),
@@ -155,7 +163,7 @@ async function work() {
   if (view && JSON.stringify(parts) === JSON.stringify(input.parts)) return;
   input = compose(parts); wait('');
   if (view) view.set(input);
-  else view = PlanView.mount($('plan'), { input, look: {}, get title() { return G.state.name || 'Print plan'; }, onInput: heard, onFile: file, onSteps: G.value('only_bins') ? null : () => aim('steps'), noFiles: () => Host.files === null });
+  else view = PlanView.mount($('plan'), { input, look: {}, get title() { return G.state.name || 'Print plan'; }, onInput: heard, onFile: file, wayOut, onSteps: G.value('only_bins') ? null : () => aim('steps'), noFiles: () => Host.files === null });
   side();
 }
 
@@ -547,7 +555,7 @@ function openView(next, known) {
   input = next; wait('');
   if (!next.parts.length) { closePlan(); $('plan').hidden = true; wait('Everything is printed.', undefined, 'Start over'); tell('ready'); return; }
   if (view) view.set(input);
-  else view = PlanView.mount($('plan'), { input, look: {}, get title() { return J ? J.job.name : 'Print plan'; }, onInput: heard, onFile: file, onKnown: saveJob, onSteps: () => aim('steps'), noFiles: () => Host.files === null,
+  else view = PlanView.mount($('plan'), { input, look: {}, get title() { return J ? J.job.name : 'Print plan'; }, onInput: heard, onFile: file, wayOut, onKnown: saveJob, onSteps: () => aim('steps'), noFiles: () => Host.files === null,
     many: { ...remote, known, ticks, files: chunks, writing: () => writing ? file.at : '', cancel: () => { file.stop = true; Engine.stop(); }, started: () => !!J && Object.keys(J.mem.done).length > 0, made: i => Object.values((i.setup || {}).made || {}).reduce((a, n) => a + n, 0),
       // printed plates out of a new input; everything there is to print again
       before(next) { const made = fold(), x = restOf(); return { ...next, ...x, start, setup: { ...next.setup, made } }; },
@@ -590,6 +598,6 @@ Host.filesKnown.then(() => { if (view) view.redraw(); });
 window.PrintPlan = { get ready() { return me.rows.length > 0; }, get beds() { return on ? me.rows.map(r => r.bed) : []; }, get steps() { return on && bySteps(); }, turn, get view() { return view; }, get input() { return input; }, get parts() { return made; }, get cut() { return cut; }, get busy() { return !!making || writing || !!(view && view.busy); },
   set: setJob, show, on: heardBy, get job() { return J && J.job; },
   // for stepplan.js
-  kit: { stepper, unitOf, setUnit, setOff, barred, PLATES, groundOf, holdOf, setHold(v) { me.hold = ['easy', 'snug'].includes(v) ? v : ''; keep(); }, NOZZLE, own, rows: () => me.rows, setSpools, owned, short, reel, addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
+  kit: { stepper, wayOut, unitOf, setUnit, setOff, barred, PLATES, groundOf, holdOf, setHold(v) { me.hold = ['easy', 'snug'].includes(v) ? v : ''; keep(); }, NOZZLE, own, rows: () => me.rows, setSpools, owned, short, reel, addRow(bed) { addRow(bed); send(); }, rowsChanged: () => send(), nameOf, get room() { return room; }, set room(v) { if (room === v) return; room = v; layout(); }, know, covers, needs: needsNow, get me() { return me; }, get J() { return J; }, get host() { return $('plan'); }, bySteps, aim, side, tell, partId, markOf, form, alike, hash, weight, stow, meshes, bedFor, valuesOf, NAMES, cabinets: () => me.cabinets, printers, search: (i, from) => remote.search(i, from), input: parts => ({ ...compose(parts, true), look: {} }),
     work: () => work(), allOn() { mine().work.off = []; keep(); work(); }, get writing() { return writing; }, set writing(v) { writing = v; } } };
 }

@@ -606,24 +606,30 @@ function spoolSteps(T, plates) {
     else step(x, { kind: 'move', code: name(u.t), place: s.k, from: P[old.p].id, fromPlace: old.k, at, ...more });
   }
 }
+// What its second filaments are for. Where a part alone takes more of them than the printer holds, a look with fewer helps: the first of these without which it takes less (way: printplan.js, wayOut)
+const WAYS = [['theme', /^art:/], ['label', /^labels_text$/], ['bins', /^bin_(words|labels_text)$/], ['names', /_(jmarks|names)$/], ['lever', /_lever$/], ['lock', /^lock_(top|bar)_marks$/]];
 function unplaced(T) {
-  const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'none', 'off', 'places', 'type', 'mix', 'size'];
-  return parts.map((e, i) => i).filter(i => !T.allowed[i].length).map(i => {
-    const w = P.map((p, k) => ({ ...T.why(k, i), k })).sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind))[0] || { kind: 'off' }, f = w.f === undefined ? '' : label(codes[w.f]), name = w.p === undefined ? '' : P[w.p].name;
+  const { P, parts, codes, input } = T, rank = ['without', 'fixed', 'none', 'off', 'places', 'type', 'mix', 'size'], over = [], room = w => w.kind === 'places' ? P[w.k].places : 0;
+  const out = parts.map((e, i) => i).filter(i => !T.allowed[i].length).map(i => {
+    const w = P.map((p, k) => ({ ...T.why(k, i), k })).sort((a, b) => rank.indexOf(a.kind) - rank.indexOf(b.kind) || room(b) - room(a))[0] || { kind: 'off' }, f = w.f === undefined ? '' : label(codes[w.f]), name = w.p === undefined ? '' : P[w.p].name;
     const x = { id: parts[i].id, name: parts[i].name, qty: parts[i].all, why: '', fix: null, ...(T.sets ? { cabinets: T.marks[i].map(m => m.k + 1) } : {}) };
     if (w.kind === 'without') { x.why = `needs ${f}, which is kept out of ${name}`; x.fix = { text: `Allow ${f} in ${name} again`, change: { without: (input.without || []).filter(q => !(q.printer === P[w.p].id && q.code === codes[w.f])) } }; }
     if (w.kind === 'fixed') { x.why = `needs ${f}, which is set to stay in another printer`; x.fix = { text: `Let the planner decide where ${f} goes`, change: { fixed: (input.fixed || []).filter(q => q.code !== codes[w.f]) } }; }
     if (w.kind === 'off') { x.why = 'no printer that can print it is part of this job'; if (w.p !== undefined) x.fix = { text: `Use ${name} for this job`, change: { printers: P.map(p => p.id === P[w.p].id ? { ...p, off: false } : p) } }; }
     if (w.kind === 'none') { x.why = `needs ${f}, and no spool of it is listed`; x.fix = { text: `Add a spool of ${f}`, change: { spools: { ...input.spools, [codes[w.f]]: 1 } } }; }
     // a filament that goes only into certain places, and this printer is set up with fewer (H3C: TPU 75A goes into place 8)
-    const lone = w.kind === 'places' ? T.classes[T.cls[w.p]].parts[i].F.find(q => !T.goes[w.p][q].length) : undefined, at = lone === undefined ? [] : [].concat(Facts.feed(P[w.p].bed, T.type[lone])).filter(Number.isInteger);
+    const inside = (p, i) => T.classes[T.cls[p]].parts[i].F.filter(f => T.goes[p][f].some(k => k <= P[p].places)), lone = w.kind === 'places' ? T.classes[T.cls[w.p]].parts[i].F.find(q => !T.goes[w.p][q].length) : undefined, at = lone === undefined ? [] : [].concat(Facts.feed(P[w.p].bed, T.type[lone])).filter(Number.isInteger);
     if (at.length) { x.why = `needs ${label(codes[lone])}. That goes into place ${at.length > 1 ? `${at.slice().sort((a, b) => a - b).slice(0, -1).join(', ')} or ${Math.max(...at)}` : at[0]}, and ${name} is set up with ${P[w.p].places === 1 ? 'one spool place' : `${P[w.p].places} spool places`}`; }
+    else if (w.kind === 'places' && inside(w.p, i).length > P[w.p].places) { const e = T.classes[T.cls[w.p]].parts[i], n = f => new Set([e.body, ...e.subs.filter((c, k) => c && !f(parts[i].subs[k].part || ''))]).size, q = WAYS.find(([, re]) => n(s => re.test(s)) < n(() => false)); if (q) x.way = q[0]; over.push({ x, p: w.p, n: inside(w.p, i).length }); }
     else if (w.kind === 'places') { x.why = `needs more free spool places than ${name} has left`; const mine = (input.fixed || []).filter(q => q.printer === P[w.p].id); if (mine.length) x.fix = { text: `Let the planner decide the spools in ${name}`, change: { fixed: (input.fixed || []).filter(q => q.printer !== P[w.p].id) } }; }
     if (w.kind === 'type') x.why = `Bambu Studio has no settings for ${[...new Set(T.classes.flatMap(c => [c.parts[i].body, ...c.parts[i].subs.filter(Boolean)]))].filter(c => !P.some(p => Filaments.has(p.bed, Filaments.get(c).type))).map(label).join(' and ') || 'its filaments together'} on these printers`;
     if (w.kind === 'mix') x.why = 'has rubber feet printed into it, and none of these printers can do that at this size';
     if (w.kind === 'size') x.why = 'is too big for these printers';
     return x;
   });
+  // (one sentence for all that one change of the look helps)
+  for (const { x, p } of over) { const l = over.filter(o => o.p === p && o.x.way === x.way).map(o => o.n), n = Math.max(...l); x.why = `needs ${Math.min(...l) < n ? 'up to ' : ''}${n} filaments at once, and ${P[p].name} holds ${P[p].places}`; }
+  return out;
 }
 
 // ---------------------------------------------------------------- calls
